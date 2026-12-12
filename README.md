@@ -1,4 +1,3 @@
-# Automatic-Screen-lock-GPO
 # Group Policy Lab: Automatic Screen Lock (Machine Inactivity Limit)
 
 This lab configures a Group Policy Object (GPO) in an Active Directory domain so that domain-joined Windows 11 computers lock automatically after a period of inactivity. It is part of my [Active Directory Home Lab](README.md) on VMware Workstation Pro.
