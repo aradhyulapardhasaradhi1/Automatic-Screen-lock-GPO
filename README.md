@@ -1,11 +1,12 @@
 # Group Policy Object (GPO) Labs
 
-This repository collects my Group Policy labs in an Active Directory domain. Each lab uses a Group Policy Object (GPO) to enforce one setting on domain-joined Windows 11 computers. All labs are part of my [Active Directory Home Lab](README.md) on VMware Workstation Pro.
+This repository collects my Group Policy labs in an Active Directory domain. Each lab uses a Group Policy Object (GPO) to enforce one setting in the domain. All labs are part of my [Active Directory Home Lab](README.md) on VMware Workstation Pro.
 
 | # | Lab | GPO name | Scope | Setting type |
 |---|-----|----------|-------|--------------|
 | 1 | [Enforcing a Company Desktop Wallpaper](#lab-1-enforcing-a-company-desktop-wallpaper) | `wallpaper` | `DC01-Practice > Users` OU | User-side |
 | 2 | [Automatic Screen Lock (Machine Inactivity Limit)](#lab-2-automatic-screen-lock-machine-inactivity-limit) | `automatic screen lock` | `DC01-Practice > Computers` OU | Computer-side |
+| 3 | [Account Lockout Policy](#lab-3-account-lockout-policy) | `account lockout` | `Pardhu.com` domain (also `DC01-Practice > Computers` OU) | Computer-side (Account Policies) |
 
 ---
 
@@ -14,9 +15,10 @@ This repository collects my Group Policy labs in an Active Directory domain. Eac
 1. [Lab Environment](#lab-environment)
 2. [Lab 1: Enforcing a Company Desktop Wallpaper](#lab-1-enforcing-a-company-desktop-wallpaper)
 3. [Lab 2: Automatic Screen Lock (Machine Inactivity Limit)](#lab-2-automatic-screen-lock-machine-inactivity-limit)
-4. [User-Side vs. Computer-Side Policy](#user-side-vs-computer-side-policy)
-5. [Skills Demonstrated](#skills-demonstrated)
-6. [Author](#author)
+4. [Lab 3: Account Lockout Policy](#lab-3-account-lockout-policy)
+5. [User-Side vs. Computer-Side Policy](#user-side-vs-computer-side-policy)
+6. [Skills Demonstrated](#skills-demonstrated)
+7. [Author](#author)
 
 ---
 
@@ -177,16 +179,91 @@ Then restarted the computer, because some computer-side settings are applied at 
 
 ---
 
+## Lab 3: Account Lockout Policy
+
+### Overview
+
+This lab configures a GPO that locks a domain account after too many failed sign-in attempts. It protects against password guessing (brute-force) attacks.
+
+| Item | Details |
+|------|---------|
+| Goal | Lock a domain account after repeated wrong passwords |
+| GPO name | `account lockout` |
+| Linked to | `Pardhu.com` (domain root); also linked to `DC01-Practice > Computers` OU |
+| Security filtering | Authenticated Users |
+| Policy setting | Account Lockout Policy (Computer Configuration) |
+| Target | Domain user signing in on the Windows 11 Enterprise client |
+
+**Why it matters:** Without a lockout limit, an attacker can try unlimited passwords against an account. A lockout policy stops the guessing after a few failures. It is also one of the most common helpdesk tickets ("my account is locked"), so knowing how it works and how to unlock an account is a core support skill.
+
+### Policy Configuration
+
+| Setting | Value |
+|---------|-------|
+| Policy path | Computer Configuration > Policies > Windows Settings > Security Settings > Account Policies > Account Lockout Policy |
+| Account lockout threshold | **3 invalid logon attempts** |
+| Account lockout duration | **0** (the account stays locked until an administrator unlocks it) |
+| Reset account lockout counter after | **10 minutes** |
+| Allow Administrator account lockout | **Enabled** |
+
+![Account Lockout Policy settings in the Group Policy Management Editor](images/account-lockout-policy-settings.png)
+
+> **Note:** Account policies for domain accounts (password, lockout and Kerberos settings) take effect when they are set in a GPO linked to the **domain root**. That is why the `account lockout` GPO is linked to `Pardhu.com`. A link to an OU alone does not change the lockout rules for domain accounts.
+
+### Implementation Steps
+
+#### 1. Create and link the GPO
+- Opened **Group Policy Management** (Server Manager > Tools).
+- Created a GPO named `account lockout` and linked it to the domain `Pardhu.com`.
+- In the **Scope** tab, confirmed the links are enabled and **Authenticated Users** is in Security Filtering.
+
+![The account lockout GPO and its links in Group Policy Management](images/account-lockout-gpo-scope.png)
+
+#### 2. Edit the GPO
+- Right-clicked `account lockout` and chose **Edit**.
+- Went to **Computer Configuration > Policies > Windows Settings > Security Settings > Account Policies > Account Lockout Policy**.
+- Set **Account lockout threshold** to **3 invalid logon attempts**.
+- Set **Account lockout duration** to **0** so only an administrator can unlock the account.
+- Set **Reset account lockout counter after** to **10 minutes**.
+- Set **Allow Administrator account lockout** to **Enabled**.
+
+#### 3. Apply the policy
+Refreshed Group Policy from an elevated Command Prompt on the Domain Controller and on the Windows 11 client:
+
+```cmd
+gpupdate /force
+```
+
+### Testing and Verification
+
+1. On the Windows 11 client, entered a wrong password for a domain user (`virat kohli`) until the limit was reached.
+2. The sign-in screen showed: **"The referenced account is currently locked out and may not be logged on to."**
+
+![Windows 11 sign-in screen showing the account is locked out](images/account-lockout-test-result.png)
+
+### Result
+
+The account was locked after the failed attempts, which confirms that the GPO is applied to the domain and that the lockout threshold works as configured.
+
+### Unlocking the account (helpdesk task)
+
+Because the lockout duration is `0`, an administrator has to unlock the account:
+1. On DC01, open **Active Directory Users and Computers**.
+2. Find the user, open **Properties > Account** and tick **Unlock account**.
+3. Click **Apply** and **OK**, then ask the user to sign in again.
+
+---
+
 ## User-Side vs. Computer-Side Policy
 
-The two labs show the main targeting rule in Group Policy: where the GPO is linked depends on which half of the GPO holds the setting.
+The labs show the main targeting rule in Group Policy: where the GPO is linked depends on which half of the GPO holds the setting and what kind of setting it is.
 
-| | Lab 1: Wallpaper | Lab 2: Screen Lock |
-|---|------------------|--------------------|
-| GPO section | User Configuration | Computer Configuration |
-| Applies to | User accounts | Computer accounts |
-| Linked OU | `Users` | `Computers` |
-| Applied at | User sign-in | Computer startup |
+| | Lab 1: Wallpaper | Lab 2: Screen Lock | Lab 3: Account Lockout |
+|---|------------------|--------------------|------------------------|
+| GPO section | User Configuration | Computer Configuration | Computer Configuration (Account Policies) |
+| Applies to | User accounts | Computer accounts | Domain user accounts, domain-wide |
+| Linked to | `Users` OU | `Computers` OU | Domain root `Pardhu.com` |
+| Applied at | User sign-in | Computer startup | When a sign-in attempt fails |
 
 ---
 
@@ -196,6 +273,8 @@ The two labs show the main targeting rule in Group Policy: where the GPO is link
 - Understanding user-side vs. computer-side policy and OU targeting
 - Using Administrative Templates to configure the user desktop
 - Configuring Security Options (Interactive logon: Machine inactivity limit)
+- Configuring Account Lockout Policy (threshold, duration, reset counter) and knowing why account policies must be linked at the domain root
+- Troubleshooting and unlocking locked-out accounts in Active Directory Users and Computers
 - Publishing a file through the `NETLOGON` share and referencing it by UNC path
 - Forcing policy refresh with `gpupdate /force`
 - Verifying policy with `gpresult`
