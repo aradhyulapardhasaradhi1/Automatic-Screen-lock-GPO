@@ -206,7 +206,7 @@ This lab configures a GPO that locks a domain account after too many failed sign
 | Reset account lockout counter after | **10 minutes** |
 | Allow Administrator account lockout | **Enabled** |
 
-![Account Lockout Policy settings in the Group Policy Management Editor](images/account-lockout-policy-settings.png)
+
 
 > **Note:** Account policies for domain accounts (password, lockout and Kerberos settings) take effect when they are set in a GPO linked to the **domain root**. That is why the `account lockout` GPO is linked to `Pardhu.com`. A link to an OU alone does not change the lockout rules for domain accounts.
 
@@ -217,7 +217,7 @@ This lab configures a GPO that locks a domain account after too many failed sign
 - Created a GPO named `account lockout` and linked it to the domain `Pardhu.com`.
 - In the **Scope** tab, confirmed the links are enabled and **Authenticated Users** is in Security Filtering.
 
-![The account lockout GPO and its links in Group Policy Management](images/account-lockout-gpo-scope.png)
+
 
 #### 2. Edit the GPO
 - Right-clicked `account lockout` and chose **Edit**.
