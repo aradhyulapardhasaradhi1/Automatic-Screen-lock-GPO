@@ -7,6 +7,8 @@ This repository collects my Group Policy labs in an Active Directory domain. Eac
 | 1 | [Enforcing a Company Desktop Wallpaper](#lab-1-enforcing-a-company-desktop-wallpaper) | `wallpaper` | `DC01-Practice > Users` OU | User-side |
 | 2 | [Automatic Screen Lock (Machine Inactivity Limit)](#lab-2-automatic-screen-lock-machine-inactivity-limit) | `automatic screen lock` | `DC01-Practice > Computers` OU | Computer-side |
 | 3 | [Account Lockout Policy](#lab-3-account-lockout-policy) | `account lockout` | `Pardhu.com` domain (also `DC01-Practice > Computers` OU) | Computer-side (Account Policies) |
+| 4 | [Control Panel Restriction](#lab-4-control-panel-restriction) | `control panel` | `DC01-Practice > Users` OU | User-side |
+| 5 | [Login Message (Logon Banner)](#lab-5-login-message-logon-banner) | `login message` | `DC01-Practice > Computers` OU | Computer-side |
 
 ---
 
@@ -16,9 +18,11 @@ This repository collects my Group Policy labs in an Active Directory domain. Eac
 2. [Lab 1: Enforcing a Company Desktop Wallpaper](#lab-1-enforcing-a-company-desktop-wallpaper)
 3. [Lab 2: Automatic Screen Lock (Machine Inactivity Limit)](#lab-2-automatic-screen-lock-machine-inactivity-limit)
 4. [Lab 3: Account Lockout Policy](#lab-3-account-lockout-policy)
-5. [User-Side vs. Computer-Side Policy](#user-side-vs-computer-side-policy)
-6. [Skills Demonstrated](#skills-demonstrated)
-7. [Author](#author)
+5. [Lab 4: Control Panel Restriction](#lab-4-control-panel-restriction)
+6. [Lab 5: Login Message (Logon Banner)](#lab-5-login-message-logon-banner)
+7. [User-Side vs. Computer-Side Policy](#user-side-vs-computer-side-policy)
+8. [Skills Demonstrated](#skills-demonstrated)
+9. [Author](#author)
 
 ---
 
@@ -206,7 +210,7 @@ This lab configures a GPO that locks a domain account after too many failed sign
 | Reset account lockout counter after | **10 minutes** |
 | Allow Administrator account lockout | **Enabled** |
 
-
+![Account Lockout Policy settings in the Group Policy Management Editor](images/account-lockout-policy-settings.png)
 
 > **Note:** Account policies for domain accounts (password, lockout and Kerberos settings) take effect when they are set in a GPO linked to the **domain root**. That is why the `account lockout` GPO is linked to `Pardhu.com`. A link to an OU alone does not change the lockout rules for domain accounts.
 
@@ -217,7 +221,7 @@ This lab configures a GPO that locks a domain account after too many failed sign
 - Created a GPO named `account lockout` and linked it to the domain `Pardhu.com`.
 - In the **Scope** tab, confirmed the links are enabled and **Authenticated Users** is in Security Filtering.
 
-
+![The account lockout GPO and its links in Group Policy Management](images/account-lockout-gpo-scope.png)
 
 #### 2. Edit the GPO
 - Right-clicked `account lockout` and chose **Edit**.
@@ -254,16 +258,148 @@ Because the lockout duration is `0`, an administrator has to unlock the account:
 
 ---
 
+## Lab 4: Control Panel Restriction
+
+### Overview
+
+This lab uses a GPO to stop domain users from opening Control Panel and Windows Settings on a Windows 11 client.
+
+| Item | Details |
+|------|---------|
+| Goal | Block standard users from changing system settings |
+| GPO name | `control panel` |
+| Linked to | `DC01-Practice > Users` OU |
+| Policy setting | Prohibit access to Control Panel and PC settings (User Configuration) |
+| Target | Domain user signing in on the Windows 11 Enterprise client |
+
+**Why it matters:** Users who can change network, display or software settings create helpdesk tickets and security risks. Restricting Control Panel and Settings is a common desktop lockdown control, and a GPO applies it to every user in an OU at once.
+
+### Policy Configuration
+
+| Setting | Value |
+|---------|-------|
+| Policy path | User Configuration > Policies > Administrative Templates > Control Panel |
+| Policy name | **Prohibit access to Control Panel and PC settings** |
+| State | **Enabled** |
+| Scope | Users in the `DC01-Practice/Users` OU |
+
+When enabled, this policy stops `Control.exe` and `SystemSettings.exe` from starting, so users cannot open Control Panel or PC settings.
+
+![Prohibit access to Control Panel and PC settings set to Enabled in the Group Policy Management Editor](images/control-panel-gpo-settings.png)
+
+This is a **user-side** setting, so the GPO is linked to the OU that contains the **user accounts**.
+
+### Implementation Steps
+
+#### 1. Create the GPO
+- Opened **Group Policy Management** (Server Manager > Tools).
+- Right-clicked the **Users** OU and chose **Create a GPO in this domain, and Link it here...**
+- Named the GPO `control panel`.
+
+#### 2. Configure the policy
+- Right-clicked the `control panel` GPO and chose **Edit**.
+- Went to **User Configuration > Policies > Administrative Templates > Control Panel**.
+- Opened **Prohibit access to Control Panel and PC settings** and selected **Enabled**.
+- Clicked **Apply** and **OK**.
+
+#### 3. Apply the policy on the client
+On the Windows 11 client, from Command Prompt:
+
+```cmd
+gpupdate /force
+```
+
+Then signed in with a domain user from the `Users` OU.
+
+### Testing and Verification
+
+1. Signed in to the Windows 11 client with a domain user from the `Users` OU.
+2. Tried to open Control Panel / Settings.
+3. A **Restrictions** message appeared: **"This operation has been cancelled due to restrictions in effect on this computer. Please contact your system administrator."**
+
+![Restrictions message shown on the Windows 11 client](images/control-panel-restriction-message.png)
+
+### Result
+
+The user was blocked from opening Control Panel and PC settings, which confirms that the GPO is linked to the correct OU and the policy works as configured.
+
+---
+
+## Lab 5: Login Message (Logon Banner)
+
+### Overview
+
+This lab uses a GPO to show a notice to everyone who tries to sign in to a domain computer. The user has to click **OK** before the sign-in screen appears.
+
+| Item | Details |
+|------|---------|
+| Goal | Show an "authorized users only" message before sign-in |
+| GPO name | `login message` |
+| Linked to | `DC01-Practice > Computers` OU |
+| Policy settings | Interactive logon: Message title for users attempting to log on; Interactive logon: Message text for users attempting to log on |
+| Target | Windows 11 Enterprise client joined to the domain |
+
+**Why it matters:** A logon banner is a common security and compliance control. It tells users that the computer belongs to the organization and that only authorized users may sign in, and a GPO shows the same message on every computer in an OU.
+
+### Policy Configuration
+
+| Setting | Value |
+|---------|-------|
+| Policy path | Computer Configuration > Policies > Windows Settings > Security Settings > Local Policies > Security Options |
+| Message title | `pardhu.com-computers` |
+| Message text | `this is under pardhu.com domain, only authorized users can login` |
+| Scope | Computers in the `DC01-Practice/Computers` OU |
+
+![Message title and message text set in the Group Policy Management Editor](images/login-message-gpo-settings.png)
+
+This is a **computer-side** setting, so the GPO is linked to the OU that contains the **computer accounts**.
+
+### Implementation Steps
+
+#### 1. Create the GPO
+- Opened **Group Policy Management** (Server Manager > Tools).
+- Right-clicked the **Computers** OU and chose **Create a GPO in this domain, and Link it here...**
+- Named the GPO `login message`.
+
+#### 2. Configure the policy
+- Right-clicked the `login message` GPO and chose **Edit**.
+- Went to **Computer Configuration > Policies > Windows Settings > Security Settings > Local Policies > Security Options**.
+- Opened **Interactive logon: Message title for users attempting to log on** and set it to `pardhu.com-computers`.
+- Opened **Interactive logon: Message text for users attempting to log on** and set it to `this is under pardhu.com domain, only authorized users can login`.
+- Clicked **Apply** and **OK** on each setting.
+
+#### 3. Apply the policy on the client
+On the Windows 11 client, from an elevated Command Prompt:
+
+```cmd
+gpupdate /force
+```
+
+Then restarted the computer, because computer-side settings are applied at startup.
+
+### Testing and Verification
+
+1. Restarted the Windows 11 client after `gpupdate /force`.
+2. Before the sign-in screen, the message **"pardhu.com-computers"** appeared with the text **"this is under pardhu.com domain, only authorized users can login"** and an **OK** button.
+
+![Login message shown on the Windows 11 client before sign-in](images/login-message-client.png)
+
+### Result
+
+The client showed the logon banner before sign-in, which confirms that the GPO is linked to the correct OU and the policy works as configured.
+
+---
+
 ## User-Side vs. Computer-Side Policy
 
 The labs show the main targeting rule in Group Policy: where the GPO is linked depends on which half of the GPO holds the setting and what kind of setting it is.
 
-| | Lab 1: Wallpaper | Lab 2: Screen Lock | Lab 3: Account Lockout |
-|---|------------------|--------------------|------------------------|
-| GPO section | User Configuration | Computer Configuration | Computer Configuration (Account Policies) |
-| Applies to | User accounts | Computer accounts | Domain user accounts, domain-wide |
-| Linked to | `Users` OU | `Computers` OU | Domain root `Pardhu.com` |
-| Applied at | User sign-in | Computer startup | When a sign-in attempt fails |
+| | Lab 1: Wallpaper | Lab 2: Screen Lock | Lab 3: Account Lockout | Lab 4: Control Panel | Lab 5: Login Message |
+|---|------------------|--------------------|------------------------|----------------------|----------------------|
+| GPO section | User Configuration | Computer Configuration | Computer Configuration (Account Policies) | User Configuration | Computer Configuration |
+| Applies to | User accounts | Computer accounts | Domain user accounts, domain-wide | User accounts | Computer accounts |
+| Linked to | `Users` OU | `Computers` OU | Domain root `Pardhu.com` | `Users` OU | `Computers` OU |
+| Applied at | User sign-in | Computer startup | When a sign-in attempt fails | User sign-in | Computer startup |
 
 ---
 
@@ -275,6 +411,8 @@ The labs show the main targeting rule in Group Policy: where the GPO is linked d
 - Configuring Security Options (Interactive logon: Machine inactivity limit)
 - Configuring Account Lockout Policy (threshold, duration, reset counter) and knowing why account policies must be linked at the domain root
 - Troubleshooting and unlocking locked-out accounts in Active Directory Users and Computers
+- Restricting user access to Control Panel and PC settings with Administrative Templates
+- Showing a logon banner with the Interactive logon message title and text settings
 - Publishing a file through the `NETLOGON` share and referencing it by UNC path
 - Forcing policy refresh with `gpupdate /force`
 - Verifying policy with `gpresult`
