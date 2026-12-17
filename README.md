@@ -243,7 +243,7 @@ gpupdate /force
 1. On the Windows 11 client, entered a wrong password for a domain user (`virat kohli`) until the limit was reached.
 2. The sign-in screen showed: **"The referenced account is currently locked out and may not be logged on to."**
 
-![Windows 11 sign-in screen showing the account is locked out](images/account-lockout-test-result.png)
+
 
 ### Result
 
@@ -285,7 +285,7 @@ This lab uses a GPO to stop domain users from opening Control Panel and Windows 
 
 When enabled, this policy stops `Control.exe` and `SystemSettings.exe` from starting, so users cannot open Control Panel or PC settings.
 
-![Prohibit access to Control Panel and PC settings set to Enabled in the Group Policy Management Editor](images/control-panel-gpo-settings.png)
+
 
 This is a **user-side** setting, so the GPO is linked to the OU that contains the **user accounts**.
 
@@ -350,7 +350,7 @@ This lab uses a GPO to show a notice to everyone who tries to sign in to a domai
 | Message text | `this is under pardhu.com domain, only authorized users can login` |
 | Scope | Computers in the `DC01-Practice/Computers` OU |
 
-![Message title and message text set in the Group Policy Management Editor](images/login-message-gpo-settings.png)
+
 
 This is a **computer-side** setting, so the GPO is linked to the OU that contains the **computer accounts**.
 
@@ -382,7 +382,7 @@ Then restarted the computer, because computer-side settings are applied at start
 1. Restarted the Windows 11 client after `gpupdate /force`.
 2. Before the sign-in screen, the message **"pardhu.com-computers"** appeared with the text **"this is under pardhu.com domain, only authorized users can login"** and an **OK** button.
 
-![Login message shown on the Windows 11 client before sign-in](images/login-message-client.png)
+
 
 ### Result
 
